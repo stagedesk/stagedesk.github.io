@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>StageDesk — tech rider</title>
+<link rel="icon" href="logo.svg">
+<style>
+:root{--bg:#f4f4f6;--card:#fff;--text:#16181c;--muted:#666b75;--line:#dcdde2;--accent:#d97706;--zebra:#f7f7f9}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--text:#eceef2;--muted:#9aa0aa;--line:#2f333b;--accent:#ff941a;--zebra:#22262d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+header h1{margin:0;font-size:30px}
+.artist{margin:4px 0 0;font-size:19px}
+.meta{margin:4px 0 0;color:var(--muted)}
+header{border-bottom:3px solid var(--accent);padding-bottom:12px;margin-bottom:20px}
+h2{font-size:17px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
+h3{font-size:15px;margin:14px 0 6px}
+section{background:var(--card);border-radius:12px;padding:16px;margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;background:none;padding:0}
+.card{background:var(--card);border-radius:12px;padding:16px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+dt{color:var(--muted)} dd{margin:0}
+a{color:var(--accent)}
+.pre{white-space:pre-wrap;margin:0}
+.plan{width:100%;height:auto;border-radius:8px;display:block;background:#1b1d22}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;color:var(--muted)}
+tbody tr:nth-child(even){background:var(--zebra)}
+table.num td:first-child{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent);width:1%;white-space:nowrap}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:flex-end;max-width:1100px;margin:0 auto;padding:10px 16px;background:var(--bg)}
+.bar button,.bar a.get{font:600 14px/1 inherit;font-family:inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;text-decoration:none}
+.bar a.get{background:var(--accent);border-color:var(--accent);color:#fff}
+.made{margin-right:auto;color:var(--muted);font-size:13px}
+.made a{color:inherit}
+.err{max-width:560px;margin:80px auto;padding:24px;text-align:center}
+@media print{.bar{display:none}body{background:#fff;color:#000}section,.card{border:1px solid #ccc;break-inside:avoid}main{max-width:none}}
+</style></head>
+<body>
+<div class="bar">
+  <span class="made">Made with <a href="./">StageDesk</a></span>
+  <button id="print" type="button">Print / PDF</button>
+  <a class="get" href="https://apps.apple.com/app/id6827464396">Get StageDesk</a>
+</div>
+<main id="rider"><p class="err" id="wait">…</p></main>
+<script>
+// Райдер приходит в самой ссылке после «#»: «1.<сжатый текст в base64url>». На сервер он не уходит.
+// Текст чистится по списку разрешённых тегов и атрибутов — никакого кода из ссылки страница не выполняет.
+(function () {
+  var T = {
+    en: { print: "Print / PDF", get: "Get StageDesk", made: "Made with", bad: "This rider link is incomplete or damaged. Ask the sender to share it again.", old: "Your browser is too old to open this rider. Please update it or open the link on another device." },
+    ru: { print: "Печать / PDF", get: "Скачать StageDesk", made: "Сделано в", bad: "Ссылка на райдер неполная или повреждена. Попросите отправителя поделиться ещё раз.", old: "Браузер слишком старый, чтобы открыть райдер. Обновите его или откройте ссылку на другом устройстве." },
+    es: { print: "Imprimir / PDF", get: "Descargar StageDesk", made: "Hecho con", bad: "El enlace del rider está incompleto o dañado.", old: "Tu navegador es demasiado antiguo para abrir este rider." },
+    "pt": { print: "Imprimir / PDF", get: "Baixar StageDesk", made: "Feito com", bad: "O link do rider está incompleto ou danificado.", old: "Seu navegador é antigo demais para abrir este rider." },
+    de: { print: "Drucken / PDF", get: "StageDesk laden", made: "Erstellt mit", bad: "Der Rider-Link ist unvollständig oder beschädigt.", old: "Dein Browser ist zu alt, um diesen Rider zu öffnen." },
+    fr: { print: "Imprimer / PDF", get: "Obtenir StageDesk", made: "Créé avec", bad: "Le lien du rider est incomplet ou endommagé.", old: "Votre navigateur est trop ancien pour ouvrir ce rider." },
+    ja: { print: "印刷 / PDF", get: "StageDesk を入手", made: "作成:", bad: "ライダーのリンクが不完全か壊れています。", old: "このブラウザーではライダーを開けません。" }
+  };
+  function ui(lang) {
+    var t = T[lang] || T[(lang || "").slice(0, 2)] || T.en;
+    document.getElementById("print").textContent = t.print;
+    document.querySelector(".get").textContent = t.get;
+    document.querySelector(".made").firstChild.textContent = t.made + " ";
+    return t;
+  }
+  document.getElementById("print").onclick = function () { window.print(); };
+  var main = document.getElementById("rider");
+  function fail(msg) { main.innerHTML = ""; var p = document.createElement("p"); p.className = "err"; p.textContent = msg; main.appendChild(p); }
+
+  // разрешено: разметка райдера и план сцены (SVG)
+  var TAGS = { HEADER:1, H1:1, H2:1, H3:1, P:1, SECTION:1, DIV:1, DL:1, DT:1, DD:1, A:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1, FOOTER:1, BR:1, SPAN:1, IMG:0,
+               svg:1, g:1, rect:1, circle:1, path:1, text:1 };
+  var ATTR = { "class":1, viewBox:1, role:1, x:1, y:1, width:1, height:1, rx:1, cx:1, cy:1, r:1, d:1, fill:1, stroke:1, "stroke-width":1, transform:1, "font-size":1, "text-anchor":1 };
+  var SAFE_VALUE = /^[#\w\s.,()%-]*$/;
+  function clean(node) {
+    for (var i = node.childNodes.length - 1; i >= 0; i--) {
+      var c = node.childNodes[i];
+      if (c.nodeType === 3) continue;
+      if (c.nodeType !== 1 || !TAGS[c.nodeName]) { node.removeChild(c); continue; }
+      for (var j = c.attributes.length - 1; j >= 0; j--) {
+        var a = c.attributes[j], name = a.name, v = a.value;
+        var ok = false;
+        if (name === "href" && c.nodeName === "A") ok = /^(mailto:|tel:)[^"<>\s]*$/i.test(v);
+        else if (ATTR[name]) ok = name === "class" ? /^[\w -]*$/.test(v) : SAFE_VALUE.test(v);
+        if (!ok) c.removeAttribute(name);
+      }
+      clean(c);
+    }
+  }
+
+  var h = location.hash.slice(1);
+  var dot = h.indexOf(".");
+  if (dot < 1 || h.slice(0, dot) !== "1") { ui(navigator.language); return fail(ui(navigator.language).bad); }
+  if (typeof DecompressionStream === "undefined") { return fail(ui(navigator.language).old); }
+  try {
+    var b = h.slice(dot + 1).replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    var bin = atob(b), bytes = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    new Response(stream).text().then(function (html) {
+      var lang = (html.match(/^<!--lang:([\w-]+)-->/) || [])[1] || navigator.language;
+      var title = (html.match(/<!--title:([^>]*)-->/) || [])[1];
+      document.documentElement.lang = lang;
+      ui(lang);
+      var doc = new DOMParser().parseFromString("<!doctype html><body>" + html, "text/html");
+      clean(doc.body);
+      main.innerHTML = "";
+      while (doc.body.firstChild) main.appendChild(document.adoptNode(doc.body.firstChild));
+      if (title) {
+        var tx = document.createElement("textarea"); tx.innerHTML = title;
+        document.title = tx.value + " — StageDesk";
+      }
+    }).catch(function () { fail(ui(navigator.language).bad); });
+  } catch (e) { fail(ui(navigator.language).bad); }
+})();
+</script>
+</body></html>
